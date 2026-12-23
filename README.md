@@ -1,5 +1,18 @@
 # 经典图像处理算法
 
+> **这是 [daoyuli/classic-image-processing-algorithms](https://github.com/daoyuli/classic-image-processing-algorithms) 的学习 fork**（Gyanesh5）。上游正文（`cards/`、`concepts/`、下方索引）原样保留，只跟随 `upstream/main` 同步；本 fork 的增补全部放在独立路径，不与上游冲突：
+>
+> | 路径 | 内容 |
+> |---|---|
+> | [`notes/`](notes/) | OpenCV 课程学习笔记（Session 1–6 + 实操页 + 路线图），从个人知识库迁入；Obsidian wikilink 已改相对链接 |
+> | [`examples/`](examples/README.md) | 可运行 Python 示例，每个目录对应一张算法卡，合成输入 + `assert` 自检，实际输出存 `output.txt` |
+> | [`ERRATA.md`](ERRATA.md) | 用示例核对上游卡的记录：已验证 / 建议补充 / 建议更正 |
+> | [`CHANGELOG-fork.md`](CHANGELOG-fork.md) | 本 fork 的变更清单 |
+>
+> 运行示例：`uv run --with opencv-python-headless --with numpy python examples/<card-id>/main.py`
+>
+> 同步上游：`git fetch upstream && git merge upstream/main`（增补路径与上游无重叠，不会冲突）
+
 这是一个以数学原理为主、按图像任务组织的 Markdown 算法知识库，包含 17 章和 322 张算法卡，内容覆盖底层计算机视觉的各个方面。
 
 每个算法卡包含问题与假设、数学定义、核心推导、解的性质、算法描述、参数与尺度、复杂度与数值问题、历史来源于关系、工程选型、失效场景、与其他算法关系等部分。
