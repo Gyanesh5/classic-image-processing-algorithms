@@ -1,198 +1,250 @@
 ---
-title: OpenCV 系统学习路线图
+title: 经典图像处理算法学习路线图
 source_vault: NoteZone/learning/opencv/00-roadmap.md
-source_mtime: 2026-11-26T01:26
 tags: [learning, opencv, cv, roadmap]
 ---
 
-> 本页迁自个人知识库 NoteZone（`learning/opencv/00-roadmap.md`），是学习笔记而非上游算法卡；与 `cards/` 中对应算法卡互补：卡片讲数学与选型，本页记课程练习、参数实测与踩坑。
+> 本页与个人知识库 NoteZone 的 `learning/opencv/00-roadmap.md` 同步；知识库侧为真相源，进度勾选在那边维护。
 
-> 适配背景：工业视觉工程师，Python/C++/OpenCV/CUDA 技术栈，Jetson Orin Nano + OpenCV 4.12
+# 经典图像处理算法学习路线图
 
-## 核心 20% 概念清单（驱动 80% 实际产出的杠杆点）
+> 适配背景：工业视觉工程师，Python/OpenCV 4.12 + CUDA，Jetson Orin Nano；目标是产线检测与对位任务的算法选型能力，不是通读图像处理教科书。
+> 教材：fork 仓库 [Gyanesh5/classic-image-processing-algorithms](https://github.com/Gyanesh5/classic-image-processing-algorithms)（上游 [daoyuli](https://github.com/daoyuli/classic-image-processing-algorithms)，17 章 322 张算法卡，每张卡固定 11 节：问题假设 → 数学定义 → 推导 → 解的性质 → 算法 → 参数尺度 → 复杂度 → 历史 → 工程选型 → 失效诊断 → 关联卡）。
+> 前置：已完成 OpenCV 课程 S1–6（笔记在仓库 `notes/session-1~6-*.md`）——图像 I/O、像素操作、滤波入门、阈值与 Canny、轮廓、角点与模板匹配。
 
-### 1. 图像 I/O 与基本操作 (core + imgcodecs)
-**为什么是杠杆**：所有视觉项目都从"读图→处理→显示/保存"开始。理解 Mat/np.ndarray 的内存布局、通道顺序 (BGR)、数据类型 (uint8/float32) 是一切的基础。
-**工业类比**：就像机器人控制中的坐标系建立——没有正确的坐标系，后面所有计算都是错的。
+## 为什么重写
 
-### 2. 图像处理基础 (imgproc)
-**为什么是杠杆**：滤波、阈值、形态学操作是视觉预处理的核心。工业场景中 80% 的检测任务都依赖这些基础操作来提取 ROI。
-**关键子模块**：颜色空间转换 → 滤波 (Gaussian/Median/Bilateral) → 阈值分割 → 形态学 → 边缘检测 → 轮廓
+旧路线按 OpenCV 模块线性排（I/O → 滤波 → 阈值 → 轮廓 → 特征 → 标定 → DNN → CUDA），跟着 API 走，每节只学一个函数族。新教材的组织逻辑不同：**按图像任务分章，每章是同一任务的算法族**（03 章 34 张卡 = 去噪/平滑这一个问题的 34 种解法，各有适用条件与失效场景）。
 
-### 3. 特征检测与匹配 (features2d)
-**为什么是杠杆**：模板匹配、角点检测、特征描述子是工业对位、缺陷检测的基础。Hough 圆检测就是你正在用的。
-**工业类比**：像在两条传送带上找同一个零件的对应孔位——特征匹配就是在图像间找对应关系。
+所以新路线改为**按任务读算法族**：每节面对一个产线任务（去噪、分割、找边、找圆、对位、标定），把该任务下的卡片当一个整体读，回答「什么条件下用哪个、什么时候都不行」，并用可运行示例验证卡的结论。读法对应卡的 11 节：§1–4 看推导（你的偏好：推导不跳步），§6–7 看参数与复杂度，§9–10 做选型表与失效诊断，§5 §8 可略。
 
-### 4. 相机标定与 3D 几何 (calib3d)
-**为什么是杠杆**：视觉引导机器人的核心。像素坐标→世界坐标的转换、手眼标定、畸变校正都依赖这一模块。
-**关键接口**：`calibrateCamera` → `undistort` → `solvePnP` → 手眼标定
+## 17 章的取舍
 
-### 5. DNN 模块与 CUDA 加速 (dnn + cuda)
-**为什么是杠杆**：YOLO 推理、深度学习模型部署、GPU 加速——直接关系到你 Jetson 上的多流 pipeline。
-**关键接口**：`dnn.readNet` → `setPreferableBackend(DNN_BACKEND_CUDA)` → `cuda.GpuMat` → `cvtColor` GPU 版本
+| 层 | 章节 | 处理方式 | 理由 |
+|---|---|---|---|
+| **精读 + 示例** | 03 滤波 · 05 边缘与特征 · 12 形态学 · 13 分割交界 · 06 几何与配准 | 每族读 5–8 张核心卡，写对照示例 | 产线 pipeline = 预处理 → 分割 → 特征/几何 → 测量，这五章就是这四步的全部选项 |
+| **理论补强** | 04 变换与多尺度 · 01 采样与表示 | 读 4–6 张入口卡，不写示例 | 解释「σ 为什么这样选」「像素值为什么不是线性光」——参数背后的物理 |
+| **按需查** | 02 增强与色调 · 07 运动与视频 · 08 复原与去噪 · 14 立体与深度 | 每章只读 2–3 张入口卡，做选型索引 | 光照异常、运动检测、去模糊、双目——用到再回来精读 |
+| **跳过** | 09 超分 · 10 修复 · 11 抠图 · 15 融合 · 16 编辑 · 17 压缩 | 不读 | 消费影像与内容编辑领域，与工业检测无关 |
 
----
+## 每节固定产出
 
-## 10 节学习计划（每节 2 小时）
+1. **条件矩阵**：任务条件（噪声类型 / 目标对比度 / 实时约束 / 遮挡）× 候选算法 → 可用 / 不可用 / 需调参
+2. **对照示例**：`examples/<card-id>/main.py`，合成输入 + `assert` 自检 + 实测 `output.txt`；至少验证卡的一个推导结论与一个失效诊断
+3. **勘误记录**：实测与卡冲突、卡缺工程边界时写进 `ERRATA.md`（已验证 / 建议补充 / 建议更正）
+4. **复述题**：5 题，按「先讲 → 复述 → 纠错」流程验收
 
-### Session 1: 环境搭建与图像 I/O
-- **目标**：在 Jetson Orin Nano 上验证 OpenCV 4.12 CUDA build，掌握基本图像读写
-- **学习内容**：
-  - 验证 CUDA 支持：`print(cv2.cuda.getCudaEnabledDeviceCount())`
-  - `imread` / `imwrite` / `imshow` / `waitKey`
-  - Mat/ndarray 内存模型：BGR vs RGB、HWC vs CHW、uint8 vs float32
-  - `GpuMat` 基本操作：`upload()` / `download()` / GPU 上基本运算
-- **推荐资源**：[OpenCV-Python 官方教程 - Introduction](https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html) + [LearnOpenCV Getting Started](https://learnopencv.com/getting-started-with-opencv/)
+## 14 节学习计划（每节 2–3 小时）
+
+### 第一节：图像形成的物理链——像素值从哪来（01 章，理论补强）
+- **目标**：说清从光子到数字的链路：传感器响应 → 去马赛克 → 黑电平 → gamma；解释「为什么灰度相乘在 sRGB 域是错的」
+- **读卡**：01-01 Bayer 最近邻去马赛克、01-02 Bayer 双线性去马赛克、01-10 Gamma 与线性光、01-16 颜色空间转换、01-20 黑电平校正、01-22 镜头阴影与暗角校正
+- **工业落点**：工业相机输出是线性 raw 还是 sRGB？亮度比对为什么要在去 gamma 后做？平场校正对应哪张卡？
+- **动手**：合成 Bayer 图分别用最近邻与双线性去马赛克，量化伪影；对 sRGB 图直接乘系数 vs 转线性光后乘，比较误差
 - **5 题复习**：
-  1. OpenCV 默认的颜色通道顺序是什么？为什么和 matplotlib 不同？
-  2. `imread` 的第二个参数 `flags` 有哪几种常用值？默认是什么？
-  3. `GpuMat` 和普通 `Mat/ndarray` 的数据存储在哪里？如何互相转换？
-  4. `waitKey(0)` 和 `waitKey(1)` 的区别是什么？
-  5. 如何查看当前 OpenCV build 是否包含 CUDA 和 cuDNN 支持？
+  1. 工业相机的 `Mono8` 输出经过 gamma 吗？如何验证？
+  2. 双线性去马赛克在什么图案上出伪彩色？
+  3. 两张图亮度差 20 灰度级，在 sRGB 域与线性光域表示的光强差一样吗？
+  4. 暗角校正为什么必须在去马赛克前后之一固定位置做？
+  5. 颜色检测为什么要转 HSV？H 通道在低饱和区为什么不可靠？
 
-### Session 2: 图像基本操作与 ROI
-- **目标**：像素访问、ROI 提取、颜色空间、几何变换
-- **学习内容**：
-  - 像素访问：`img[y,x]` vs `img.at<>()` (C++)
-  - ROI：切片、`Rect()`、`mask` 操作
-  - 颜色空间：BGR ↔ HSV ↔ GRAY ↔ LAB，何时用哪个
-  - 几何变换：`resize`、`warpAffine`、`getRotationMatrix2D`、透视变换 `getPerspectiveTransform`
-- **推荐资源**：[LearnOpenCV - Color Spaces](https://learnopencv.com/color-spaces-in-opencv-cpp-python/) + [官方 Core Operations](https://docs.opencv.org/4.x/d7/d16/tutorial_py_table_of_contents_core.html)
+### 第二节：卷积与可分离性——一切线性滤波的底座（03 章前半）
+- **目标**：手推二维高斯核的可分离性；用复杂度公式解释「为什么 GaussianBlur 比 filter2D 快」
+- **读卡**：03-01 线性卷积滤波、03-02 箱式滤波、03-03 高斯滤波、03-04 可分离卷积
+- **已有示例**：`examples/03-03-gaussian-filtering`（可分离性、加速比、ksize→σ 公式、σ 与高频抑制）
+- **工业落点**：Jetson 上大核高斯为什么不能手搓 filter2D；ksize 与 σ 的默认关系在参数调优时的坑
+- **动手**：对 2048² 图测 k=3/9/15/25 三种实现的耗时，验证加速比 K/2 量级与 DFT 切换点
 - **5 题复习**：
-  1. HSV 空间中 H/S/V 各自的取值范围？为什么做颜色检测时通常用 HSV？
-  2. `resize` 的 `INTER_LINEAR` vs `INTER_CUBIC` vs `INTER_NEAREST` 分别适用于什么场景？
-  3. 仿射变换和透视变换的区别？各自需要几个控制点？
-  4. 在 Python 中，`img[100:200, 100:200]` 选出的是什么区域？
-  5. 如何用 mask 做条件性的像素修改（只修改 ROI 内的像素）？
+  1. 可分离核的判定条件是什么？哪些常见核不可分离？
+  2. ksize=0 只传 σ 时 OpenCV 怎么定核宽？
+  3. 箱式滤波归一化后与均值滤波的关系？为什么它比高斯快但有振铃？
+  4. 加速比 K₁K₂/(K₁+K₂) 的推导前提是什么？
+  5. 边界模式对可分离两遍的结果有什么影响？
 
-### Session 3: 图像滤波与增强
-- **目标**：理解卷积核原理，掌握各类滤波器
-- **学习内容**：
-  - 线性滤波：Box / Gaussian / 自定义 kernel → `filter2D`
-  - 非线性滤波：Median / Bilateral
-  - 形态学操作：腐蚀、膨胀、开闭运算、形态学梯度
-  - 直方图：`calcHist` / `equalizeHist` / CLAHE
-- **推荐资源**：[LearnOpenCV - Image Filtering](https://learnopencv.com/image-filtering-using-convolution-in-opencv/)
+### 第三节：保边滤波——去噪但不糊边缘（03 章中段）
+- **目标**：讲清双边滤波「距离权重 × 强度权重」的构造；引导滤波相对双边的优势（线性复杂度、无梯度反转）
+- **读卡**：03-05 中值滤波、03-07 自适应中值滤波、03-11 双边滤波、03-12 联合双边滤波、03-13 引导滤波、03-14 快速引导滤波、03-22 非局部均值
+- **工业落点**：椒盐噪声用中值不用高斯；金属表面纹理要去但划痕要留——保边滤波的选型；引导滤波用在哪里（HDR 融合、匹配代价聚合）
+- **动手**：合成「阶跃边 + 高斯噪声 + 椒盐噪声」图，跑五种滤波，量化「边缘保持度（边缘处梯度）」与「平坦区噪声抑制（std）」做散点
 - **5 题复习**：
-  1. Gaussian 滤波的 sigma 调大/调小对图像有什么影响？kernel size 和 sigma 的关系？
-  2. Bilateral 滤波为什么能"保边去噪"？它比 Gaussian 慢多少？
-  3. 开运算和闭运算分别适用于什么缺陷检测场景？
-  4. Median 滤波为什么特别适合去除椒盐噪声？
-  5. CLAHE 比 `equalizeHist` 好在哪里？`clipLimit` 参数的作用？
+  1. 双边滤波的两个 σ 各控制什么？调大会怎样？
+  2. 引导滤波为什么没有梯度反转？与双边滤波的数学区别在哪？
+  3. 中值滤波对高斯噪声效果如何？为什么？
+  4. 非局部均值的「非局部」指什么？复杂度为何高？
+  5. 联合双边滤波的引导图可以是另一张图，举一个工业用途。
 
-### Session 4: 阈值分割与边缘检测
-- **目标**：二值化、自适应阈值、Canny、梯度算子
-- **学习内容**：
-  - 全局阈值：`threshold()` 及各种 flag (BINARY / OTSU / TRIANGLE)
-  - 自适应阈值：`adaptiveThreshold()` (MEAN / GAUSSIAN)
-  - Canny 边缘检测：完整流程（Gaussian → Sobel → NMS → 双阈值）
-  - Sobel / Laplacian / Scharr 算子
-- **推荐资源**：[LearnOpenCV - Thresholding](https://learnopencv.com/image-thresholding-in-opencv/) + [LearnOpenCV - Edge Detection](https://learnopencv.com/edge-detection-using-opencv/)
+### 第四节：各向异性扩散与全变差——把保边写成能量最小化（03 章后段）
+- **目标**：读懂 Perona-Malik 的扩散系数构造与 TV 滤波的变分形式；理解「保边 = 在梯度大处减小扩散」
+- **读卡**：03-19 Perona-Malik 各向异性扩散、03-21 全变差 TV 滤波、03-16 加权最小二乘平滑、03-17 L0 平滑
+- **前置**：concepts/梯度域.md（Euler-Lagrange 方程一节）
+- **工业落点**： 这节是数学补强——你后续读光流（07-05 TV-L1）、Chan-Vese（13-16）、图像复原（08-06）时同一套变分语言反复出现
+- **动手**：手写 PM 扩散 50 次迭代，对比两种扩散系数函数（指数型 / 有理型）在阶跃边的行为
 - **5 题复习**：
-  1. OTSU 和 TRIANGLE 阈值算法分别适用于什么样的直方图分布？
-  2. `adaptiveThreshold` 的 `blockSize` 调大/调小有什么影响？
-  3. Canny 的双阈值 (T_low, T_high) 如何影响检测结果？常用比例是多少？
-  4. Sobel 算子为什么需要分别计算 x 和 y 方向？
-  5. 工业场景中，阈值分割 + 形态学 + 轮廓提取是最经典的 pipeline，为什么？
+  1. PM 扩散系数 g(|∇I|) 在梯度大处趋于 0 还是 1？为什么？
+  2. TV 滤波的 L1 范数为什么保边，L2 为什么糊边？
+  3. Euler-Lagrange 方程在这里的作用是什么？
+  4. L0 平滑的「L0」指什么？它保留什么结构？
+  5. 各向异性扩散的迭代步长与稳定性有什么关系？
 
-### Session 5: 轮廓分析与 Blob 检测
-- **目标**：轮廓提取、形状分析、Blob 检测
-- **学习内容**：
-  - `findContours()` / `drawContours()`：RETR_TREE / CHAIN_APPROX_SIMPLE
-  - 轮廓特征：面积、周长、外接矩形、最小外接圆、凸包、近似多边形
-  - `approxPolyDP()` 做形状识别（圆/方/三角）
-  - SimpleBlobDetector 参数详解
-- **推荐资源**：[LearnOpenCV - Contour Detection](https://learnopencv.com/contour-detection-using-opencv/) + [LearnOpenCV - Blob Detection](https://learnopencv.com/blob-detection-using-opencv/)
+### 第五节：频域与多尺度——滤波的另一种看法（04 章，理论补强）
+- **目标**：用 DFT 解释高斯滤波是低通、Sobel 是高通；用拉普拉斯金字塔解释 DoG 与 SIFT 的尺度空间
+- **读卡**：04-01 DFT、04-02 FFT、04-03 DCT、04-07 结构张量、04-08 高斯金字塔、04-09 拉普拉斯金字塔、04-10 DoG、04-16 Notch 滤波
+- **工业落点**：周期性照明条纹（工频干扰、LED PWM）用 Notch 滤波；结构张量是后续光流与 Harris 的共同基础
+- **动手**：合成带周期条纹的图，DFT 看峰位，Notch 滤掉后对比；验证「高斯核的 DFT 仍是高斯」
 - **5 题复习**：
-  1. `findContours` 在 OpenCV 3.x 和 4.x 中返回值有什么不同？
-  2. `CHAIN_APPROX_SIMPLE` 和 `CHAIN_APPROX_NONE` 的区别？
-  3. 如何计算一个轮廓的面积和周长？面积的单位是什么？
-  4. `approxPolyDP` 的 `epsilon` 参数如何选择？它和轮廓周长的关系？
-  5. Blob detector 的 `minArea` / `maxArea` 和 `minCircularity` 在实际检测中怎么配？
+  1. 卷积定理说什么？它在什么条件下把 O(N²k²) 降到 O(N²logN)？
+  2. 高斯差分 DoG 近似拉普拉斯的条件是什么？
+  3. 拉普拉斯金字塔每层存的是什么？重建怎么做？
+  4. 结构张量的两个特征值分别对应什么图像结构？
+  5. 工频条纹在 DFT 幅度谱上长什么样？Notch 滤波的掩码怎么定？
 
-### Session 6: 特征检测与模板匹配
-- **目标**：角点、特征描述子、模板匹配
-- **学习内容**：
-  - Harris / Shi-Tomasi 角点检测
-  - SIFT / ORB 特征检测与描述（SIFT 专利已过期，4.4+ 免费使用）
-  - BFMatcher / FLANN 特征匹配
-  - `matchTemplate()`：TM_SQDIFF / TM_CCORR / TM_CCOEFF
-- **推荐资源**：[官方 Feature Detection Tutorial](https://docs.opencv.org/4.x/d2/d29/tutorial_py_table_of_contents_feature2d.html)
+### 第六节：一阶与二阶微分算子——边缘从哪来（05 章前段）
+- **目标**：手推 Sobel 核；讲清 Canny 四步（高斯 → Sobel → NMS → 滞后阈值）各自解决什么
+- **读卡**：05-05 拉普拉斯边缘算子、05-06 LoG、05-07 Canny、05-08 Marr-Hildreth、05-09 零交叉检测、05-10 相位一致性
+- **已有示例**：`examples/05-07-canny-edge-detection`（滞后阈值、σ 与定位、NMS 单像素宽）
+- **工业落点**：Canny 双阈值怎么按噪声尺度定；相位一致性对照明不均的鲁棒性
+- **动手**：合成「弱边 + 强边 + 噪声」图，扫 high/low 画出边缘像素数曲面，找「弱边保留且无噪声边」的窗口
 - **5 题复习**：
-  1. SIFT 和 ORB 在速度和精度上的 trade-off？工业实时场景选哪个？
-  2. `matchTemplate` 的 6 种方法中，TM_CCOEFF_NORMED 为什么最常用？
-  3. 特征匹配后的 RANSAC 过滤是什么？为什么要做？
-  4. Harris 角点检测的 k 参数代表什么？
-  5. FLANN 比 BFMatcher 快在哪里？它的近似最近邻是什么意思？
+  1. Sobel 核为什么先平滑再差分？核里 1-2-1 的作用？
+  2. LoG 为什么是二阶算子？零交叉与一阶极大的关系？
+  3. Canny 的 high 与 low 各决定什么？经验比例？
+  4. NMS 的方向量化到 4 个扇区，边界处怎么处理？
+  5. 相位一致性为什么不依赖对比度？代价是什么？
 
-### Session 7: Hough 变换与几何检测
-- **目标**：直线检测、圆检测（你正在用的）
-- **学习内容**：
-  - Hough 直线：`HoughLines()` (标准) vs `HoughLinesP()` (概率)
-  - Hough 圆：`HoughCircles()` 参数详解
-  - 拟合：`fitLine()` / `fitEllipse()` / `minAreaRect()`
-  - 工业应用：零件孔位检测、边缘定位、对齐检测
-- **推荐资源**：官方文档 + [你正在读的 Packt CUDA/OpenCV 书](https://www.packtpub.com)
+### 第七节：Hough 变换——从边缘到几何（05 章中段）
+- **目标**：手推圆 Hough 的三维累加器；讲清梯度方向约束如何把 O(M·N_r·N_θ) 降到 O(M·N_r)
+- **读卡**：05-12 Hough 直线、05-13 Hough 圆与椭圆、05-14 广义 Hough、05-15 LSD 线段检测、05-16 EDlines
+- **已有示例**：`examples/05-13-hough-circle-ellipse-transform`（手写累加器、亚像素圆心、半径 bin、dp）
+- **工业落点**：孔位检测（已在产线用）；`minRadius/maxRadius` 收窄对半径精度的影响（示例已验证 1.8 px 偏差）；LSD 对边缘定位的替代
+- **动手**：`practice-cuda-houghcircles-cpu-mismatch` 笔记已分析 CUDA 版与 CPU 版差异——用本节累加器知识复现那个「单 bin 峰值跌下去」的现象
 - **5 题复习**：
-  1. `HoughCircles` 的 `param1` (Canny high threshold) 和 `param2` (accumulator threshold) 如何影响检测结果？
-  2. `minDist` 参数的作用？为什么必须设置？
-  3. 概率 Hough (`HoughLinesP`) 比标准 Hough 快在哪里？
-  4. `dp` 参数（累加器分辨率倒数）调大/调小有什么影响？
-  5. Hough 圆检测的局限性？什么情况下检测不到圆？
+  1. 圆 Hough 的累加器是几维？每维对应什么参数？
+  2. 梯度方向约束的前提假设是什么？极性反了会怎样？
+  3. `param2` 是累加器阈值，它与圆周长的关系？
+  4. 遮挡 40% 的圆还能检出吗？取决于什么？
+  5. LSD 相比 HoughLinesP 的优势与代价？
 
-### Session 8: 相机标定与 3D 几何
-- **目标**：内参标定、畸变校正、PnP 求解
-- **学习内容**：
-  - 标定流程：`findChessboardCorners` → `calibrateCamera` → `undistort`
-  - 畸变模型：径向 (k1-k6) + 切向 (p1-p2)
-  - `solvePnP()`：像素坐标 → 世界坐标的姿态估计
-  - 手眼标定概念（calib3d 不直接提供，但理解 PnP 是基础）
-- **推荐资源**：[官方 Camera Calibration Tutorial](https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html)
+### 第八节：Blob 与区域特征——检测的另一条路（05 章后段 + 12 章）
+- **目标**：讲清 MSER「最大化稳定极值区域」的判据；Hu 矩为什么有 7 个
+- **读卡**：05-20 Hessian blob、05-21 MSER、05-36 Hu 不变矩、05-37 Zernike 矩、12-04 顶帽与黑帽、12-14 连通域标记
+- **前置**：S5 轮廓笔记（`notes/session-5-contours.md`）
+- **工业落点**：暗场上的亮斑 / 亮场上的暗孔用顶帽黑帽比阈值鲁棒；Hu 矩做形状匹配不受平移旋转缩放影响
+- **动手**：合成不同大小与对比度的圆斑，MSER 测「稳定区间」，验证「对比度低的斑稳定区间短」
 - **5 题复习**：
-  1. 标定时为什么需要从不同角度拍棋盘格？最少需要多少张？
-  2. 内参矩阵中 fx/fy 和 cx/cy 的物理含义？
-  3. 径向畸变的 k1/k2/k3 参数调大代表什么？什么镜头畸变大？
-  4. `solvePnP` 需要哪些输入？输出是什么？
-  5. 工业场景中，为什么标定精度直接决定视觉引导机器人的精度？
+  1. MSER 的「稳定」定量定义是什么？
+  2. 顶帽 = 原图 − 开运算，它提的是什么结构？
+  3. Hu 的 7 个矩各自对什么变换不变？
+  4. Zernike 矩相对 Hu 矩的重建能力来自哪？
+  5. 连通域标记的两遍算法第二遍做什么？
 
-### Session 9: DNN 模块与 YOLO 推理
-- **目标**：用 OpenCV DNN 模块跑深度学习模型
-- **学习内容**：
-  - `dnn.readNetFromONNX()` / `readNetFromDarknet()` / `readNetFromTensorflow()`
-  - 前处理：`blobFromImage()` (resize/normalize/swapRB/crop)
-  - 后处理：NMS (`NMSBoxes()`)、置信度过滤
-  - CUDA 后端配置：`setPreferableBackend(DNN_BACKEND_CUDA)` + `setPreferableTarget(DNN_TARGET_CUDA)`
-  - 实际示例：YOLOv8 ONNX 推理
-- **推荐资源**：[LearnOpenCV - DNN Definitive Guide](https://learnopencv.com/deep-learning-with-opencvs-dnn-module-a-definitive-guide/)
+### 第九节：形态学进阶——骨架、距离变换、分水岭（12 章）
+- **目标**：讲清距离变换是分水岭与骨架的共同基础；分水岭的「淹没」过程与过分割问题
+- **读卡**：12-06 骨架与中轴、12-07 距离变换、12-08 分水岭、12-09 形态学重建、12-05 Hit-or-Miss
+- **已有示例**：`examples/12-02-opening-and-closing`（对偶、幂等、SE 尺寸）
+- **工业落点**：粘连物体的分离（分水岭 + 距离变换）；`practice-morphology-dilated-circle-completeness` 笔记里的膨胀优化就是形态学重建的思路
+- **动手**：合成两个粘连圆，距离变换取局部极大作种子，分水岭分离，量化「分离成功与否随粘连面积」
 - **5 题复习**：
-  1. `blobFromImage` 的 4 个核心参数 (scalefactor, size, mean, swapRB) 分别做什么？
-  2. DNN 模块的 CUDA 后端和 OpenCV CUDA 模块 (`cv2.cuda`) 是什么关系？
-  3. NMS 的 IOU 阈值如何影响检测结果？
-  4. YOLOv8 的输出张量形状是什么？如何解析？
-  5. 为什么在 Jetson 上 OpenCV DNN 可能比原生 TensorRT 慢？
+  1. 距离变换的定义？OpenCV 用哪种距离度量？
+  2. 分水岭为什么会在平坦区过分割？种子标记怎么解决？
+  3. 骨架与中轴的关系？形态学骨架怎么迭代得到？
+  4. 形态学重建的「测地」是什么意思？
+  5. Hit-or-Miss 能检测什么开闭运算不能检测的结构？
 
-### Session 10: CUDA 加速与多流 Pipeline
-- **目标**：构建 YOLO + Hough 的 GPU pipeline
-- **学习内容**：
-  - `cv2.cuda` 模块：`GpuMat` 全流程操作
-  - GPU 上可用的操作：`cvtColor` / `resize` / `GaussianBlur` / `threshold` / `Canny` / `HoughCircles`
-  - CUDA Stream：`cv2.cuda.Stream` 多流并行
-  - 数据流转：CPU → GPU upload → GPU 处理 → GPU download → CPU
-  - 实际项目：YOLO 检测 (DNN+CUDA) + ROI 区域 Hough 圆检测 (cuda) 多流 pipeline
-- **推荐资源**：[你正在读的 Packt 书](https://www.packtpub.com) + [PyImageSearch DNN CUDA](https://pyimagesearch.com/2020/02/03/how-to-use-opencvs-dnn-module-with-nvidia-gpus-cuda-and-cudnn/)
+### 第十节：阈值与聚类分割——前景从哪来（13 章前段）
+- **目标**：手推 Otsu 类间方差；讲清 K-means 的「颜色 vs 空间」取舍；Mean Shift 的带宽参数
+- **读卡**：13-01 Otsu、13-02 迭代阈值、13-03 K-means 颜色聚类、13-04 Mean Shift 分割、13-05 SLIC 超像素、13-06 区域生长
+- **已有示例**：`examples/13-01-otsu-thresholding`（手写 vs cv2、尺度敏感性、类别失衡失效）
+- **工业落点**：Otsu 在前景 <5% 时失效（示例已验证，阈值落到背景均值附近）；产线上「先裁 ROI 再 Otsu」的理论依据
+- **动手**：合成「前景占比 1%/5%/20%/50%」四张图，画 Otsu 阈值随占比的漂移曲线
 - **5 题复习**：
-  1. 哪些 imgproc 操作有 CUDA 实现？哪些没有？（如何查？）
-  2. `GpuMat` 的 `upload/download` 是同步还是异步的？如何利用 Stream 做重叠？
-  3. 多流 pipeline 中，如何安排 upload / compute / download 来实现流水线并行？
-  4. GPU 版 `HoughCircles` 和 CPU 版的接口有什么不同？
-  5. 实际项目中，CPU-GPU 数据传输延迟 vs GPU 计算时间，如何做 latency budget 分析？
+  1. Otsu 最大化的是什么？等价的最小化形式？
+  2. 前景 1% 时 Otsu 为什么会把背景劈成两半？
+  3. K-means 只用颜色时的失效场景？加入空间坐标后呢？
+  4. Mean Shift 的带宽 h 控制什么？
+  5. SLIC 超像素的「超像素」为什么对后续分割有帮助？
 
----
+### 第十一节：活动轮廓与图割——把分割写成优化（13 章后段）
+- **目标**：讲清 Snake 的三能量项（连续 / 平滑 / 图像）；Graph Cuts 的 s-t 最小割与「前景/背景种子」的关系
+- **读卡**：13-09 Graph Cuts、13-10 GrabCut、13-13 Snake、13-15 水平集、13-16 Chan-Vese
+- **前置**：第四节（变分语言）
+- **工业落点**：GrabCut 做交互式 ROI 精修；Chan-Vese 对「无梯度边」（亮度渐变边界）的分割能力
+- **动手**：合成「两区域灰度渐变无硬边」图，Canny 失效、Chan-Vese 成功，验证「基于区域 vs 基于梯度」的分野
+- **5 题复习**：
+  1. Snake 三个能量项各自的作用与权重取舍？
+  2. Graph Cuts 的最小割对应什么分割？种子怎么给？
+  3. GrabCut 的 GMM 在迭代中做什么？
+  4. 水平集为什么要重新初始化？
+  5. Chan-Vese 为什么不依赖边缘梯度？
 
-## 学习策略建议
+### 第十二节：单应性与仿射——像素坐标到平面坐标（06 章前段）
+- **目标**：手推 4 对点求单应性的线性方程组；讲清仿射（6 自由度）与单应（8 自由度）各能表达什么
+- **读卡**：06-01 仿射变换、06-02 单应性变换、06-17 薄板样条
+- **前置**：vision-math S1 齐次坐标；多相机跟踪课 S8 已用单应性做地面投影
+- **工业落点**：相机倾斜拍平面工件的校正；TPS 用于镜头畸变校正的非多项式近似
+- **动手**：合成棋盘做透视变换，`getPerspectiveTransform` 与 `findHomography`（RANSAC）各求一次，比较精度与抗噪点能力
+- **5 题复习**：
+  1. 单应性 8 自由度对应哪 4 对点的 8 个方程？
+  2. 什么条件下单应性退化为仿射？
+  3. `findHomography` 的 RANSAC 阈值单位是什么？
+  4. TPS 的基函数形式？它比多项式多了什么能力？
+  5. 单应性映射直线还是曲线？圆变成什么？
 
-1. **不要只看 Python**：C++ 接口理解有助于阅读源码和性能优化，尤其 Jetson 上
-2. **每个概念都用真实图片做实验**：从简单测试图 → 工业零件图逐步进阶
-3. **CUDA 贯穿始终**：你已经在用 CUDA，每学一个操作都查一下是否有 GPU 版本
-4. **DNN 从 YOLO 入手**：你有实际项目需求，学了马上能用到
-5. **标定从实际开始**：用你的工业相机和棋盘格做一次完整标定流程
+### 第十三节：相机标定与鲁棒估计——理论落地为实操（06 章中段）
+- **目标**：**完成旧路线 S8 的实操缺口**——用工业相机 + 棋盘格跑完整 `calibrateCamera`，与手推 `v_ij` 线性方程求内参对照
+- **读卡**：06-03 镜头畸变模型、06-04 张正友标定、06-05 RANSAC、06-06 Levenberg-Marquardt、06-07 Bundle Adjustment
+- **前置**：标定完全指南、张正友标定（你的自写推导，数学层已齐）、PnP 算法详解
+- **动手**：合成已知内参的棋盘投影图，手写 `Vb=0` 求 B → Cholesky 求 K，与 `cv2.calibrateCamera` 对照误差 < 1 px；再做一次真实标定
+- **5 题复习**：
+  1. 张正友的两条约束来自旋转矩阵的什么性质？
+  2. 最少几幅图、为什么？
+  3. RANSAC 的迭代次数怎么从内点率估？
+  4. LM 的阻尼因子 λ 怎么自适应？
+  5. 畸变系数为什么要与内参分开估计再联合优化？
+
+### 第十四节：配准与拼接——几何的工程应用（06 章后段 + 按需索引）
+- **目标**：讲清 ECC 配准的迭代流程；把按需章的入口卡整理成选型索引
+- **读卡**：06-08 相位相关配准、06-09 Lucas-Kanade 配准、06-10 ECC、06-11 特征匹配与 FLANN
+- **按需索引**（只读卡的 §9 工程选型与 §10 失效诊断，整理成一页表）：02 章（02-04 CLAHE、02-19 灰度世界、02-24 本征图像去阴影）、07 章（07-02 LK 光流、07-03 金字塔 LK、07-10 高斯混合背景、07-11 帧差）、08 章（08-02 Wiener、08-04 Richardson-Lucy、08-16 条带噪声）、14 章（14-01 块匹配、14-05 SGM、14-06 Census）
+- **动手**：对同一场景两张有平移+旋转的图，相位相关 / ECC / ORB+RANSAC 三种配准，量化误差
+- **5 题复习**：
+  1. 相位相关只能估什么变换？多尺度扩展怎么做？
+  2. ECC 的「增强相关系数」为什么对光照变化鲁棒？
+  3. FLANN 的近似最近邻与 BFMatcher 的精度差多少？
+  4. CLAHE 的 clipLimit 控制什么？什么场景不用它？
+  5. 高斯混合背景建模对「相机轻微抖动」的鲁棒性如何？
+
+## 跳过章节的理由（备查）
+
+| 章 | 为什么不学 |
+|---|---|
+| 09 超分辨率 | 需要多帧或学习先验，工业检测用高分辨率相机直接解决 |
+| 10 修复与纹理 | 内容编辑领域 |
+| 11 抠图与合成 | 内容编辑领域 |
+| 15 图像融合 | 多曝光融合是消费影像；工业多相机融合走多相机跟踪课的几何路线 |
+| 16 编辑与重定向 | 内容编辑领域 |
+| 17 压缩与编码 | 08-15 JPEG 去块是唯一相关卡，已按需索引 |
+
+## 进度追踪
+
+- [x] 前置 S1–6（2026-07 完成，笔记 `notes/session-1~6-*.md`）
+- [ ] 第一节 图像形成的物理链（01 章）
+- [ ] 第二节 卷积与可分离性（03 章）— 示例已有
+- [ ] 第三节 保边滤波（03 章）
+- [ ] 第四节 各向异性扩散与全变差（03 章）
+- [ ] 第五节 频域与多尺度（04 章）
+- [ ] 第六节 微分算子与 Canny（05 章）— 示例已有
+- [ ] 第七节 Hough 变换（05 章）— 示例已有
+- [ ] 第八节 Blob 与区域特征（05/12 章）
+- [ ] 第九节 形态学进阶（12 章）— 开闭示例已有
+- [ ] 第十节 阈值与聚类分割（13 章）— Otsu 示例已有
+- [ ] 第十一节 活动轮廓与图割（13 章）
+- [ ] 第十二节 单应性与仿射（06 章）
+- [ ] 第十三节 相机标定与鲁棒估计（06 章）
+- [ ] 第十四节 配准与拼接（06 章 + 按需索引）
+
+## 仓库与笔记位置
+
+- 本地克隆：`~/Desktop/Workspace/classic-image-processing-algorithms`；同步上游 `git fetch upstream && git merge upstream/main`
+- 笔记 `notes/`、示例 `examples/`、勘误 `ERRATA.md`、变更 `CHANGELOG-fork.md`
+- 留在本库的数学层页面：标定完全指南、手眼标定入口、PnP 算法详解、vision-math
+- 相关课程：多摄像头目标追踪（单应性地面投影、LK 光流与本路线第五、十二、十四节交叉）
